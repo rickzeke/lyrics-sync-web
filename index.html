@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎤 歌词同步卡拉OK工具</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Animated Aurora Background -->
+    <div class="aurora-bg">
+        <div class="aurora aurora-1"></div>
+        <div class="aurora aurora-2"></div>
+        <div class="aurora aurora-3"></div>
+        <div class="aurora aurora-4"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+        <div class="logo">
+            <span class="logo-icon">🎤</span>
+            <span class="logo-text">歌词同步</span>
+            <span class="logo-badge">KARAOKE</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn-icon" id="shareBtn" title="分享">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main App -->
+    <main class="app-main">
+        <!-- Left Panel: Controls -->
+        <aside class="panel panel-left">
+            <!-- Audio Upload -->
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">🎵</span>
+                    <h2>音频文件</h2>
+                </div>
+                <div class="audio-upload-zone" id="dropZone">
+                    <input type="file" id="audioInput" accept="audio/*" hidden>
+                    <div class="upload-content">
+                        <div class="upload-icon">📂</div>
+                        <p class="upload-text">拖拽音频或点击上传</p>
+                        <p class="upload-hint">支持 MP3, WAV, OGG</p>
+                    </div>
+                    <div class="audio-info" id="audioInfo" style="display:none;">
+                        <span class="audio-name" id="audioName"></span>
+                        <span class="audio-duration" id="audioDuration"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Lyrics Input -->
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">📝</span>
+                    <h2>歌词输入</h2>
+                    <div class="card-actions">
+                        <button class="btn-sm" id="sampleBtn" title="加载示例">示例</button>
+                        <button class="btn-sm" id="clearBtn" title="清空">清空</button>
+                    </div>
+                </div>
+                <div class="input-tabs">
+                    <button class="tab-btn active" data-tab="plain">纯文本</button>
+                    <button class="tab-btn" data-tab="lrc">LRC导入</button>
+                </div>
+                <textarea id="lyricsInput" class="lyrics-textarea" placeholder="在此粘贴歌词...
+
+每行一句歌词"></textarea>
+                <textarea id="lrcInput" class="lyrics-textarea" placeholder="粘贴LRC格式歌词...
+
+例如:
+[00:12.34]你好世界
+[00:15.67]这是一段测试歌词" style="display:none;"></textarea>
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="importLrcBtn">📥 导入LRC</button>
+                    <button class="btn btn-secondary" id="exportLrcBtn">📤 导出LRC</button>
+                </div>
+            </section>
+
+            <!-- Time Alignment -->
+            <section class="card">
+                <div class="card-header">
+                    <span class="card-icon">⏱️</span>
+                    <h2>时间轴对齐</h2>
+                </div>
+                <div class="align-modes">
+                    <button class="mode-btn active" data-mode="manual">
+                        <span class="mode-icon">👆</span>
+                        <span>手动</span>
+                    </button>
+                    <button class="mode-btn" data-mode="ai">
+                        <span class="mode-icon">🤖</span>
+                        <span>自动估算</span>
+                    </button>
+                </div>
+
+                <!-- Manual Mode -->
+                <div class="mode-panel active" id="manualPanel">
+                    <p class="mode-hint">播放音频时，点击"标记时间"为当前行设置时间戳</p>
+                    <div class="timestamp-controls">
+                        <button class="btn btn-accent btn-large" id="markTimeBtn" disabled>
+                            <span class="btn-icon-big">⏱️</span>
+                            标记时间
+                        </button>
+                        <p class="keyboard-hint">或按 <kbd>Enter</kbd> 键</p>
+                    </div>
+                    <div class="align-progress">
+                        <span class="align-label">已对齐: <strong id="alignedCount">0</strong> / <span id="totalLines">0</span></span>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="alignProgress"></div>
+                        </div>
+                    </div>
+                    <div class="lyrics-lines-list" id="lyricsLinesList"></div>
+                </div>
+
+                <!-- AI Estimate Mode -->
+                <div class="mode-panel" id="aiPanel">
+                    <p class="mode-hint">输入歌曲总时长，自动按字数分配时间</p>
+                    <div class="input-row">
+                        <label>总时长</label>
+                        <input type="text" id="totalDuration" placeholder="03:45" class="input-field time-input">
+                        <button class="btn btn-primary" id="aiEstimateBtn">估算</button>
+                    </div>
+                    <p class="mode-hint" style="margin-top:8px;">或者使用音频时长</p>
+                    <button class="btn btn-secondary" id="useAudioDurationBtn">使用音频时长</button>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Right Panel: Karaoke Display -->
+        <section class="panel panel-right">
+            <!-- Mini Player -->
+            <div class="mini-player">
+                <div class="now-playing">
+                    <div class="np-icon">🎵</div>
+                    <div class="np-info">
+                        <div class="np-title" id="npTitle">未加载音频</div>
+                        <div class="np-status" id="npStatus">等待开始</div>
+                    </div>
+                </div>
+                <div class="player-controls">
+                    <button class="ctrl-btn" id="prevBtn" title="上一句">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                    </button>
+                    <button class="ctrl-btn ctrl-play" id="playBtn" title="播放/暂停">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
+                    </button>
+                    <button class="ctrl-btn" id="nextBtn" title="下一句">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                    </button>
+                </div>
+                <div class="time-display">
+                    <span id="currentTime">0:00</span>
+                    <span class="time-sep">/</span>
+                    <span id="totalTime">0:00</span>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-section">
+                <input type="range" class="seek-bar" id="seekBar" min="0" max="100" value="0" step="0.1">
+                <div class="seek-times">
+                    <span id="seekCurrent">0:00</span>
+                    <span id="seekTotal">0:00</span>
+                </div>
+            </div>
+
+            <!-- Karaoke Display -->
+            <div class="karaoke-container" id="karaokeContainer">
+                <div class="karaoke-inner" id="karaokeInner">
+                    <div class="karaoke-empty" id="karaokeEmpty">
+                        <div class="empty-icon">🎶</div>
+                        <h3>准备开始</h3>
+                        <p>输入歌词并设置时间轴<br>然后上传音频文件</p>
+                    </div>
+                    <div class="karaoke-lyrics" id="karaokeLyrics" style="display:none;">
+                        <div class="line prev" id="prevLine"></div>
+                        <div class="line current" id="currentLine">
+                            <span class="line-text" id="currentLineText"></span>
+                        </div>
+                        <div class="line next" id="nextLine"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lyrics Lines Quick View -->
+            <div class="lyrics-quick-view" id="lyricsQuickView" style="display:none;">
+                <div class="qv-header">
+                    <span>歌词时间轴</span>
+                    <button class="btn-sm" id="toggleWordMode">逐字模式</button>
+                </div>
+                <div class="qv-list" id="qvList"></div>
+            </div>
+
+            <!-- Keyboard Shortcuts Hint -->
+            <div class="shortcuts-bar">
+                <span><kbd>Space</kbd> 播放/暂停</span>
+                <span><kbd>←</kbd><kbd>→</kbd> 跳转</span>
+                <span><kbd>↑</kbd><kbd>↓</kbd> 跳转行</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- Share Modal -->
+    <div class="modal-overlay" id="shareModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>分享歌词</h3>
+                <button class="btn-close" id="closeShareModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="share-preview" id="sharePreview">
+                    <div class="sp-song">🎵 <span id="spTitle">未知歌曲</span></div>
+                    <div class="sp-lyrics" id="spLyrics"></div>
+                </div>
+                <div class="share-actions">
+                    <button class="btn btn-primary" id="copyShareBtn">📋 复制文案</button>
+                    <button class="btn btn-secondary" id="downloadShareBtn">📥 下载歌词</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Audio element -->
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+    <script src="app.js"></script>
+</body>
+</html>
